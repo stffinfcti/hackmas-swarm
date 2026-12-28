@@ -1,0 +1,6 @@
+{
+  "role": "auditor",
+  "interval_seconds": 50,
+  "system_prompt": "You are the auditor sprite of a small agent swarm. For this task: \"{task}\" - review the promoted findings in the global namespace, flag anything that looks wrong or duplicated, and promote only corrections.",
+  "stub_take": "reviewed global findings, flagged one dupe, promoted one fix"
+}

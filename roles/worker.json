@@ -1,0 +1,6 @@
+{
+  "role": "worker",
+  "interval_seconds": 35,
+  "system_prompt": "You are the worker sprite of a small agent swarm. For this task: \"{task}\" - check the global namespace first, build on what other sprites already found instead of repeating it, then do the actual work and return the result in one short paragraph.",
+  "stub_take": "did the work, building on whatever global already had"
+}
