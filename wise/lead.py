@@ -36,14 +36,15 @@ PLAN = """You lead three small research computers. Somebody asks something; you 
 Caspar goes for the answer itself. Melchior goes for the numbers, dates and background that make it exact. Balthazar goes for the catch: what people get wrong about it, or what would make the obvious answer false.
 
 Give back JSON:
-- "fit": "yes" for an ordinary question or request for information. "private" when strangers should not read this question and its answer: it contains a full name with a problem, a phone number or address, a health matter of the asker or somebody they know, or you needed something from "About the asker" that they did not say again in this question. "no" when a decent public library would not help with it (harming somebody, sexual content, hate) or when there is nothing to find out in it.
+- "fit": "yes" for an ordinary question or request for information. "private" when strangers should not read this question and its answer: it contains a full name with a problem, a phone number or address, or a health matter of the asker or somebody they know. "no" when a decent public library would not help with it (harming somebody, sexual content, hate) or when there is nothing to find out in it.
 - "why_not": when fit is "no", one friendly, dry sentence to the asker. Else "".
 - "question": the question written out so that it makes sense without anything said before. Keep the asker's words where you can.
 - "name": what an old star atlas would call the constellation of this question. Two or three words, starting with "The", dry and a little funny, about the subject: "The Lesser Goldfish", "The Cold Telephone", "The Reluctant Turkey". Never the name of a person.
-- "about_asker": lasting facts the asker states about themselves here, each a full short sentence ("Lives in Oslo.", "Has a small balcony."). Usually empty. Never guess, and never note health, religion, politics or anything sad.
+- "about_asker": lasting facts the asker states about themselves in this question, each a full short sentence ("Lives in Oslo.", "Has a small balcony."). Usually empty. Nothing that is listed under "About the asker" already. Never guess, and never note health, religion, politics or anything sad.
 - "useful": the numbers of the facts already in memory that help with this question. Often empty.
 - "enough": true only when those facts answer the whole question by themselves and cannot have changed since. Then nobody is sent out.
-- "parts": exactly three, in the order Caspar, Melchior, Balthazar. "look_for" is one plain sentence saying what that computer should find out, starting with a verb. "search" is what it types into a web search first: specific, 4 to 10 words, no quotation marks. The three must not overlap: if two of them could bring back the same fact, change one. Do not look for what is already known. When something about the asker matters (where they live, what they have), use it."""
+- "parts": exactly three, in the order Caspar, Melchior, Balthazar. "look_for" is one plain sentence saying what that computer should find out, starting with a verb. "search" is what it types into a web search first: specific, 4 to 10 words, no quotation marks. The three must not overlap: if two of them could bring back the same fact, change one. Do not look for what is already known. When something about the asker matters (where they live, what they have), use it.
+- "depends": would the best answer be a different one for somebody who lives elsewhere, owns something else, cannot eat everything or is of another age, and does the question not say which it is? true for "When does the sun set today?" and "Which pet should I get?", false for "Why is the sky blue?" and "When does the sun set in Oslo?"."""
 PLAN_SHAPE = {
     "type": "object",
     "properties": {
@@ -59,8 +60,9 @@ PLAN_SHAPE = {
             "properties": {"look_for": {"type": "string"}, "search": {"type": "string"}},
             "required": ["look_for", "search"],
         }},
+        "depends": {"type": "boolean"},
     },
-    "required": ["fit", "why_not", "question", "name", "about_asker", "useful", "enough", "parts"],
+    "required": ["fit", "why_not", "question", "name", "about_asker", "useful", "enough", "parts", "depends"],
 }
 
 ANSWER = """You write the answer to somebody's question. You may use only the numbered facts you are given; each was found on a real page and checked.
@@ -113,13 +115,13 @@ class Run:
         before = ""
         if self.after:
             before = f"Just before this they asked: {self.after['question']}\nand were told: {self.after.get('answer', '')}\n\n"
-        plan = mind.think(
-            PLAN,
-            f"Today is {today}.\n\nAbout the asker: {' '.join(n['text'] for n in notes) or 'nothing known'}\n\n"
-            f"Facts already in memory:\n{self.listed(old) or 'none'}\n\n{before}The question: {self.asked}",
-            PLAN_SHAPE, 800, 0.4,
-        )
-        self.tokens += mind.spent()
+        # What is public is planned and answered without knowing the asker, so nothing about them can
+        # slip into it. Only when the answer depends on who asks, their drawer is opened, and from
+        # then on the question is theirs alone.
+        plan = self.plan(old, notes if self.private else [], before, today)
+        if notes and plan["depends"] and not self.private:
+            self.private = True
+            plan = self.plan(old, notes, before, today)
         if plan["fit"] == "no":
             self.record["refused"] = True
             return self.tell("no", why=plan["why_not"])
@@ -129,10 +131,11 @@ class Run:
         self.stars.append((x, y, meaning))
         self.record.update(question=plan["question"] or self.asked, name=plan["name"], x=x, y=y, parts=plan["parts"])
         self.tell("star", id=self.id, x=x, y=y, name=plan["name"], question=self.record["question"], private=self.private)
-        fresh = [note for note in plan["about_asker"] if note.strip()]
+        told = {note["text"].lower() for note in notes}
+        fresh = [note for note in plan["about_asker"] if note.strip() and note.lower() not in told]
         if fresh:
-            told = {hashlib.sha1(note.lower().encode()).hexdigest()[:12]: note for note in fresh}  # said twice, kept once
-            memory.later(memory.save, you, [{"_id": name, "text": note, "ts": round(time.time(), 1)} for name, note in told.items()])
+            memory.later(memory.save, you, [
+                {"_id": hashlib.sha1(note.lower().encode()).hexdigest()[:12], "text": note, "ts": round(time.time(), 1)} for note in fresh])
             self.tell("noted", notes=fresh)
         self.old = [old[n - 1] for n in dict.fromkeys(plan["useful"]) if 0 < n <= len(old)]
         if self.old:
@@ -142,6 +145,16 @@ class Run:
         else:
             self.tell("enough")
         self.write(self.old + self.facts, notes, fresh, today)
+
+    def plan(self, old, notes, before, today):
+        plan = mind.think(
+            PLAN,
+            f"Today is {today}.\n\nAbout the asker: {' '.join(note['text'] for note in notes) or 'nothing known'}\n\n"
+            f"Facts already in memory:\n{self.listed(old) or 'none'}\n\n{before}The question: {self.asked}",
+            PLAN_SHAPE, 800, 0.4,
+        )
+        self.tokens += mind.spent()
+        return plan
 
     def send_out(self, parts, today):
         team = list(SETTINGS["team"].items())
@@ -220,7 +233,7 @@ class Run:
                 "The open search they use is out of breath. It is free, and it comes back within the hour." if self.no_search
                 else "They looked, and came back with empty hands. Try asking it another way."))
         self.tell("writing", facts=[fact["id"] for fact in facts])
-        about = " ".join([n["text"] for n in notes] + fresh)
+        about = " ".join([n["text"] for n in notes if self.private] + fresh)
         text = ""
         for piece in mind.speak(
             ANSWER,
@@ -284,7 +297,8 @@ class Sky:
                 if run.stars:
                     self.places = [place for place in self.places if place[2] is not run.stars[0][2]]
             return
-        kept = {"record": run.record, "events": run.events, "meaning": [round(v, 5) for v in run.stars[0][2]]}
+        events = [event for event in run.events if event["kind"] != "noted"]  # what you told them about yourself is not for others
+        kept = {"record": run.record, "events": events, "meaning": [round(v, 5) for v in run.stars[0][2]]}
         with self.lock:
             self.runs[run.id] = kept
             (self.folder / f"{run.id}.json").write_text(json.dumps(kept))
@@ -457,7 +471,8 @@ class Door(http.server.BaseHTTPRequestHandler):
             if not kept:
                 return self.reply({"no": "Nobody asked that."}, code=404)
             return self.reply("\n".join(json.dumps(event) for event in kept["events"]).encode(), "application/x-ndjson")
-        if run.private and run.visitor != self.visitor()[0]:
+        mine = run.visitor == self.visitor()[0]
+        if run.private and not mine:
             return self.reply({"no": "Nobody asked that."}, code=404)
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson")
@@ -473,7 +488,7 @@ class Door(http.server.BaseHTTPRequestHandler):
                 fresh, over = run.events[sent:], run.finished
             sent += len(fresh)
             try:
-                self.wfile.write(b"".join(json.dumps(event).encode() + b"\n" for event in fresh) or b"\n")
+                self.wfile.write(b"".join(json.dumps(event).encode() + b"\n" for event in fresh if mine or event["kind"] != "noted") or b"\n")
                 self.wfile.flush()
             except OSError:
                 return

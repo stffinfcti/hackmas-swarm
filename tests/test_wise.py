@@ -225,10 +225,10 @@ class Whole(Stage):
 
     def setUp(self):
         super().setUp()
-        self.plan = {"fit": "yes", "why_not": "", "question": "What do reindeer eat?", "name": "The Hungry Herd", "about_asker": [], "useful": [], "enough": False,
+        self.plan = {"fit": "yes", "why_not": "", "question": "What do reindeer eat?", "name": "The Hungry Herd", "about_asker": [], "useful": [], "enough": False, "depends": False,
                      "parts": [{"look_for": f"Find thing {n}.", "search": f"search {n}"} for n in (1, 2, 3)]}
         mind.speak = lambda system, user, room=700, warmth=0.3: iter(["Mostly ", "lichen [1]."])
-        self.servers = []
+        self.servers, self.asked_plans = [], []
         SETTINGS["team"] = {who: self.serve(type("D", (worker.Door,), {"who": who})) for who in ("Caspar", "Melchior", "Balthazar")}
         lead.SKY, lead.DESK = lead.Sky(pathlib.Path(tempfile.mkdtemp())), lead.Desk()
         self.home = self.serve(lead.Door)
@@ -247,7 +247,7 @@ class Whole(Stage):
 
     def think(self, system, user, shape, room=900, warmth=0.2):
         if system is lead.PLAN:
-            self.asked_plan = user
+            self.asked_plans.append(user)
             return self.plan
         return super().think(system, user, shape, room, warmth)
 
@@ -318,13 +318,26 @@ class Whole(Stage):
 
     def test_what_you_say_about_yourself_is_yours(self):
         self.plan["about_asker"] = ["Lives in Oslo."]
-        _, _, cookie = self.ask()
+        run, events, cookie = self.ask()
+        self.assertIn("noted", [event["kind"] for event in events])
         self.ask("I live in Oslo. Is there snow?", cookie=cookie)
         self.assertEqual(json.loads(self.go("/me", cookie=cookie)[1]), ["Lives in Oslo."], "said twice, kept once")
         self.assertEqual(json.loads(self.go("/me")[1]), [])
-        self.plan["about_asker"] = []
-        self.ask("What grows on my balcony?", cookie=cookie)
-        self.assertIn("Lives in Oslo.", self.asked_plan)
+        for text in (self.go("/runs/" + run)[1].decode(), json.dumps(list(lead.SKY.runs.values()))):
+            self.assertNotIn("Lives in Oslo.", text, "others can watch the question again, but not what was said about the asker")
+        self.plan["about_asker"], self.asked_plans, self.told = [], [], []
+        mind.speak = lambda system, user, room=700, warmth=0.3: iter([self.told.append(user) or "Moss [1]."])
+        self.ask("Is moss alive?", cookie=cookie)
+        self.assertNotIn("Oslo", str(self.asked_plans + self.told), "what is public is planned and answered without knowing the asker")
+        seen = len(json.loads(self.go("/sky")[1]))
+        self.plan["depends"] = True
+        _, events, _ = self.ask("What grows on my balcony?", cookie=cookie)
+        self.assertIn("Oslo", self.asked_plans[-1])
+        self.assertIn("Oslo", self.told[-1])
+        self.assertTrue(events[0]["private"])
+        self.assertEqual(len(json.loads(self.go("/sky")[1])), seen, "once they know who is asking, nobody else may see it")
+        self.ask("What grows on my balcony?")
+        self.assertEqual(len(json.loads(self.go("/sky")[1])), seen + 1, "for a stranger there is nothing to hide")
         self.go("/forget", {}, cookie)
         self.assertEqual(json.loads(self.go("/me", cookie=cookie)[1]), [])
 
