@@ -15,16 +15,19 @@ const still = (page) => page.evaluate(() => { // the clock stands still until go
 });
 
 async function card() {
-  const page = await open(browser, { sky: all }, 1200, 630, 1);
+  const page = await open(browser, { sky: all }, 960, 504, 1.25);
   await still(page);
   await page.evaluate(() => {
     const css = document.createElement("style"), title = document.createElement("div");
-    css.textContent = `header,#ask{display:none} #captions span,.cname{display:none} #title{position:fixed;z-index:4;left:0;right:0;bottom:30px;text-align:center}
-      #title b{display:block;font:700 58px/1 Alegreya,serif} #title span{display:block;margin-top:10px;font-size:25px;color:var(--soft)}`;
+    css.textContent = `header,#ask{display:none} #captions span,.group .name,#veil{display:none} #title{position:fixed;z-index:4;left:0;right:0;bottom:24px;text-align:center}
+      #title b{display:block;font:700 52px/1 Alegreya,serif} #title span{display:block;margin-top:9px;font-size:21px;color:var(--soft)}`;
     title.id = "title"; title.innerHTML = "<b>Three Wise Machines</b><span>They only bring back what they can prove.</span>";
     document.head.append(css); document.body.append(title);
-    wise.room.target.top = 26; wise.room.target.h = wise.room.base - 26 - 128;
-    wise.overview(0); go(1750);
+    wise.room.target.top = 20; wise.room.target.h = wise.room.base - 20 - 124;
+    // small in somebody's feed: a few big constellations say more than all of them, so the camera goes to where most of them hang
+    const all = [...wise.groups.values()].filter((g) => g.facts.length > 5).map((g) => g.record), near = (r) => all.filter((o) => Math.abs(o.x - r.x) < 420 && Math.abs(o.y - r.y) < 130).length;
+    const middle = all.reduce((best, r) => (near(r) > near(best) ? r : best));
+    wise.lookAt(middle.x, middle.y, 1, 0); go(1750);
   });
   await page.screenshot({ path: `${ROOT}/page/card.png` });
 }
