@@ -2,19 +2,19 @@
 
 Ask something. Three small computers wake up, go looking, and only bring back what they can prove.
 
-**Live: https://sprite-alpha-caqib.sprites.app**
+**Live: https://sprite-alpha-caqib.sprites.app** · [Film, 51 seconds](docs/film.mp4)
 
-[![A question at night: three small computers under a sky of proven facts, the answer on a white sheet beside them](docs/page.png)](https://sprite-alpha-caqib.sprites.app)
+[![A night sky with one constellation, three small computers wearing crowns asleep in the snow, and beside them an answer with its proofs](docs/page.png)](https://sprite-alpha-caqib.sprites.app)
 
-Caspar, Melchior and Balthazar are three Fly Sprites, and they are asleep until somebody asks. Then the question is split in three. Caspar goes for the answer, Melchior for the numbers behind it, Balthazar for the catch. Seconds later you get a short answer in which every claim leads to its proof.
+Caspar, Melchior and Balthazar are three Fly Sprites, and they are asleep until somebody asks. Then the question is split in three. Caspar goes for the answer, Melchior for the numbers behind it, Balthazar for the catch. After about nine seconds you get a short answer in which every claim leads to its proof.
 
 In the sky above them, every star is one proven fact and every question is a constellation. Nothing up there is decoration.
 
 ## What is unusual about it
 
-**The machines never talk to each other.** They only share a memory. What one of them proves goes into Pinecone, and half a second later the other two can find it there. After the first round each machine reads what the others have put down and decides for itself whether to go further, and where. Asked how sailors found their way by the stars, Caspar proved that it takes a sextant and a good clock. Melchior read that, went after the clock, and came back with John Harrison's: 5.1 seconds lost between England and Jamaica in 1761.
+**The machines never talk to each other.** They only share a memory. What one of them proves goes into Pinecone, and half a second later the other two can find it there. After the first round each machine reads what the others have put down and decides for itself whether to go further, and where. In the first 22 questions they did that 66 times.
 
-**No proof, no star.** The model has to copy the sentence that proves a fact. Ordinary code, not the model, checks that the sentence really is on the page. Then the model reads a second time, seeing only the sentence and not the page, and cuts the fact down to what it says.
+**No proof, no star.** The model has to copy the sentence that proves a fact. Ordinary code, not the model, checks that the sentence really is on the page. Then the model reads a second time, seeing only the sentence and not the page, and cuts the fact down to what it says. In the first 22 questions, 236 facts made it and 8 claims were thrown away because their sentence was not on the page. We then read all 236 once more against their sentences: 4 still say a little more than their proof does.
 
 **Nothing is learned twice.** Before anybody goes out, the lead looks at what the machines have proven before. If that is enough, nobody goes out at all and the answer is there in two seconds.
 
@@ -61,6 +61,7 @@ For the next person who builds something like this:
 - A sprite can have 16 calls to the connector gateway open at once. Everything here together stays under 14.
 - About one time in ten, the first call to a Pinecone index after a sleep hangs for 15 seconds, and so does everything sent after it. So the first call goes ahead alone, and whoever can do without the memory carries on without it (`_Line` in `wise/memory.py`).
 - Registering a service again does not restart it. `deploy.sh` does.
+- Three machines, 22 questions, two and a half minutes awake: $0.0029.
 
 ## What it will not do
 
