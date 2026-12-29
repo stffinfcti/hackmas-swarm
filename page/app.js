@@ -454,7 +454,7 @@ function show(id, quiet) {
     ...(rest.length ? [make("h3", {}, "Also found on the way"), make("ol", { className: "facts" }, ...rest.map((f) => factRow(f)))] : []),
   );
   open(true);
-  lookAt(r.x, r.y + 14, close());
+  lookAtAnswer(r);
   drawThreads(r);
   if (!quiet) history.replaceState(null, "", "#" + id);
   $("#hint").replaceChildren();
@@ -466,7 +466,14 @@ function followed(fact) {
 }
 function drawThreads(r) {
   r.facts.forEach(followed);
-  for (const f of r.borrowed || []) { const from = stars.get(f.id); if (from) thread(from.fact, r, f.who); }
+  for (const f of r.borrowed || []) { const from = stars.get(f.id); if (from) { thread(from.fact, r, f.who); from.group.node.classList.add("on"); } }
+}
+function lookAtAnswer(r, wait) { // an answer made of old stars is shown together with them
+  const old = r.facts.length ? [] : (r.borrowed || []).map((f) => stars.get(f.id)?.fact).filter(Boolean);
+  if (!old.length) return lookAt(r.x, r.y + 14, close(), wait);
+  const xs = [r, ...old].map((s) => s.x), ys = [r, ...old].map((s) => s.y), box = room.target;
+  const [a, b, c, d] = [Math.min(...xs) - 80, Math.max(...xs) + 80, Math.min(...ys) - 45, Math.max(...ys) + 80];
+  lookAt((a + b) / 2, (c + d) / 2, Math.max(0.5, Math.min(close(), box.w / (b - a), box.h / (d - c))), wait);
 }
 
 const PAGES = {
@@ -542,7 +549,7 @@ const HAPPENS = {
     for (const fact of e.facts) borrow(it, fact);
     it.known = e.facts.length;
   },
-  enough(it) { it.told.textContent = "They already know this. Nobody has to go out."; for (const m of crew) say(m.who, m.state === "asleep" ? "can sleep on" : "can stay here"); },
+  enough(it) { it.told.textContent = "They already know this. Nobody has to go out."; for (const m of crew) say(m.who, m.state === "asleep" ? "can sleep on" : "can stay here"); lookAtAnswer(it.group.record); },
   sent(it, e) {
     if (!it.known) it.told.textContent = "Three machines are on their way.";
     crewSpot = crewSpot > 0.5 ? 0.42 : 0.58;
