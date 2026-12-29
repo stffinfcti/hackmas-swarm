@@ -87,5 +87,7 @@ cp settings.example.json settings.json  # put your two connector ids in
 | `wise/mind.py` | the model |
 | `wise/sky.py` | where a star goes |
 | `page/` | the page, without a framework |
+| `film/` | turns kept questions into the film, frame by frame |
+| `tools/` | asks a list of questions, and reads every fact against its proof once more |
 
 The model is GLM 5.3 Flash on Fireworks. Search is [Parallel's open search server](https://parallel.ai), with [Exa's](https://exa.ai) as the spare. The typeface is Alegreya by Juan Pablo del Peral, under the SIL Open Font License.
