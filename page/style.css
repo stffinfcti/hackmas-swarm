@@ -27,6 +27,7 @@ a { color: inherit }
 .group:focus-visible { outline: none }
 .group .line { stroke: #fff; stroke-opacity: .42; stroke-width: 1.2; vector-effect: non-scaling-stroke }
 .group .name { font: italic 500 16px Alegreya, serif; fill: #fff; fill-opacity: .82; text-anchor: middle }
+.dim .group:not(.on) .name { fill-opacity: 0 }
 .group.on .line { stroke-opacity: .75 }
 .group.on .name, .group:hover .name, .group:focus-visible .name { fill-opacity: 1 }
 .group:focus-visible .name { text-decoration: underline }

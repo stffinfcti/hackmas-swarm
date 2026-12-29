@@ -127,8 +127,20 @@ function settle(group) {
   const up = group.facts.filter((s) => s.born !== null).map((s) => s.fact), xs = [x, ...up.map((f) => f.x)];
   const low = Math.max(y + 24, ...up.map((f) => f.y + 12)), mid = (Math.min(...xs) + Math.max(...xs)) / 2;
   const size = Math.max(12.5, Math.min(16, view.k * 20)) / 16 / view.k; // readable from any distance
-  group.name.setAttribute("transform", `translate(${mid.toFixed(1)} ${(low + 15 * size).toFixed(1)}) scale(${size.toFixed(3)})`);
+  group.wide ||= group.name.getComputedTextLength();
+  group.label = { x: mid, y: low + 15 * size, size, half: (group.wide / 2 + 5) * size };
   group.name.style.opacity = age;
+}
+// names that would touch make room for each other
+function nameThem() {
+  const all = [...groups.values()], labels = all.map((g) => g.label);
+  for (let round = 0; round < 3; round++) for (const [i, a] of labels.entries()) for (const b of labels.slice(i + 1)) {
+    const over = a.half + b.half - Math.abs(a.x - b.x);
+    if (over <= 0 || Math.abs(a.y - b.y) > 15 * a.size) continue;
+    const push = (a.x < b.x ? -over : over) / 2;
+    a.x += push; b.x -= push;
+  }
+  for (const { name, label: l } of all) name.setAttribute("transform", `translate(${l.x.toFixed(1)} ${l.y.toFixed(1)}) scale(${l.size.toFixed(3)})`);
 }
 
 // a dashed line when an old fact helps with a new question, or one machine's fact sends another further
@@ -315,10 +327,12 @@ function frame() {
   const [ox, oy] = toScreen(0, 0);
   world.setAttribute("transform", `translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${view.k.toFixed(4)})`);
   const zoomed = Math.abs(view.k - lastK) > 0.004; if (zoomed) lastK = view.k;
+  let renamed = false;
   for (const group of groups.values()) {
     const young = t - group.born < 1000 || group.facts.some((s) => s.born !== null && t - s.born < 600) || touched.has(group);
-    if (zoomed || young) { settle(group); group.facts.forEach(place); }
+    if (zoomed || young) { settle(group); group.facts.forEach(place); renamed = true; }
   }
+  if (renamed) nameThem();
   touched.clear();
   drawCrew(t, dt);
   drawAir(t);
@@ -710,6 +724,7 @@ async function start() {
   for (const g of groups.values()) g.born = -1e9;
   room.box = room.target; overview(0);
   drawLinks(); suggest();
+  document.fonts.load("italic 500 16px Alegreya").then(() => { for (const g of groups.values()) g.wide = 0; lastK = 0; }); // measured again once the letters are here
   if (!location.search.includes("film")) fetch("me").then((reply) => reply.json()).then((notes) => notes.length && remember(notes)).catch(() => {});
   const wanted = location.hash.slice(1);
   if (groups.has(wanted)) show(wanted);
