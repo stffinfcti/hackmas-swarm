@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three Wise Machines</title>
+<meta name="description" content="Ask something. Three small computers wake up, go looking, and only bring back what they can prove.">
+<meta name="theme-color" content="#142c54">
+<meta property="og:title" content="Three Wise Machines">
+<meta property="og:description" content="Ask something. Three small computers wake up, go looking, and only bring back what they can prove.">
+<meta property="og:image" content="HERE/card.png">
+<meta property="og:url" content="HERE/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/Alegreya-normal-400_800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg id="scene" role="img" aria-label="A night sky in which every star is a fact, above a white hill with three small computers">
+  <defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#142c54"/><stop offset=".55" stop-color="#142c54" stop-opacity=".86"/><stop offset="1" stop-color="#142c54" stop-opacity="0"/></linearGradient></defs>
+  <g id="world"></g>
+  <rect id="veil" width="100%" height="88" fill="url(#dusk)" pointer-events="none"/>
+  <path id="far"></path>
+  <path id="hill"></path>
+  <g id="crew"></g>
+  <g id="air"></g>
+</svg>
+
+<header>
+  <h1><a href="./">Three Wise Machines</a></h1>
+  <nav><button data-open="all">All questions</button><button data-open="how">How it works</button></nav>
+  <p id="legend"></p>
+</header>
+
+<div id="captions" aria-live="polite"></div>
+
+<form id="ask" autocomplete="off">
+  <label for="question">Ask them something.</label>
+  <div class="line">
+    <input id="question" name="question" maxlength="300" enterkeyhint="send" placeholder="What do you want to know?">
+    <button>Send them</button>
+  </div>
+  <p id="hint"></p>
+</form>
+
+<main id="sheet" hidden></main>
+<div id="tip" role="tooltip" hidden></div>
+<script src="app.js" defer></script>
+</body>
+</html>

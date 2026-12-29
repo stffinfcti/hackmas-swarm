@@ -1,0 +1,13 @@
+{
+  "pinecone_url": "http://sprite.internal/v1/gateway/pinecone/YOUR-PINECONE-CONNECTOR",
+  "index": "wise-memory",
+  "model_url": "http://sprite.internal/v1/gateway/custom_api/YOUR-MODEL-CONNECTOR",
+  "model_name": "accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "per_day": 80,
+  "per_visitor": 12,
+  "team": {
+    "Caspar": "http://127.0.0.1:8081",
+    "Melchior": "http://work--sprite-beta.sprite.internal",
+    "Balthazar": "http://work--sprite-gamma.sprite.internal"
+  }
+}
