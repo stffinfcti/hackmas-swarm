@@ -25,14 +25,14 @@ In the sky above them, every star is one proven fact and every question is a con
 ## How a question travels
 
 ```
-you ──> lead (sprite-alpha)
-          │  what do we know already?            Pinecone: world, you-<visitor>
-          │  split it in three                   model
-          ├──> Caspar     (sprite-alpha)  ┐
-          ├──> Melchior   (sprite-beta)   ├─ search, read, prove, save ──> Pinecone: world, desk
-          └──> Balthazar  (sprite-gamma)  ┘  read what the others saved, go further
-          │  write the answer from the facts alone
-          └──> you, and one more constellation
+you ──> lead (sprite-alpha)                                       Pinecone
+         │  what do we know already?                              reads  world, you
+         │  split it in three
+         ├──> Caspar    (sprite-alpha) ┐
+         ├──> Melchior  (sprite-beta)  ├─ search, read, prove     saves  world, desk
+         └──> Balthazar (sprite-gamma) ┘  read the others, go on  reads  world, desk
+         │  write the answer from the facts alone
+         └──> you, and one more constellation
 ```
 
 - The machines wake up while you are still typing. The page knocks on their doors at the first letter.
@@ -47,7 +47,7 @@ One Pinecone index with one searchable field, `text`. Every search goes by meani
 |---|---|---|
 | `world` | proven facts with quote, link, finder, time, and which facts led to them | every machine, for every question |
 | `desk` | who is looking for what right now, and how each job went | the other machines, so that nobody does the same thing twice |
-| `you-<visitor>` | what you told them about yourself | only used for you |
+| `you-…` | what you told them about yourself | only used for you |
 
 The same embeddings place the stars. A question lands next to the older question it is most like, and facts that mean similar things sit close together.
 
