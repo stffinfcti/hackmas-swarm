@@ -511,6 +511,7 @@ function begin(question, id) {
   open(true);
   $("#ask button").disabled = true;
   $("#hint").replaceChildren();
+  for (const m of crew) if (m.state !== "asleep") say(m.who, "awake"); // what they did for the last question is over
 }
 
 const some = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
@@ -541,7 +542,7 @@ const HAPPENS = {
     for (const fact of e.facts) borrow(it, fact);
     it.known = e.facts.length;
   },
-  enough(it) { it.told.textContent = "They already know this. Nobody has to go out."; },
+  enough(it) { it.told.textContent = "They already know this. Nobody has to go out."; for (const m of crew) say(m.who, m.state === "asleep" ? "can sleep on" : "can stay here"); },
   sent(it, e) {
     if (!it.known) it.told.textContent = "Three machines are on their way.";
     crewSpot = crewSpot > 0.5 ? 0.42 : 0.58;
